@@ -1,0 +1,290 @@
+================================================================================
+                    ONLINE VOTING SYSTEM - ER DIAGRAM
+================================================================================
+
+DATABASE: admin_login
+
+================================================================================
+                            ENTITIES & ATTRIBUTES
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              ENTITY: ADMIN                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Attributes:                                                                │
+│    • id (PK) - INT, AUTO_INCREMENT                                          │
+│    • email - VARCHAR(100), NOT NULL, UNIQUE                                 │
+│    • password - VARCHAR(100), NOT NULL                                      │
+│                                                                             │
+│  Description: Stores admin login credentials for system management         │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           ENTITY: CANDIDATES                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Attributes:                                                                │
+│    • id (PK) - INT, AUTO_INCREMENT                                          │
+│    • name - VARCHAR(100), NOT NULL                                          │
+│    • party - VARCHAR(100), NOT NULL                                         │
+│    • dob - DATE, NOT NULL                                                   │
+│                                                                             │
+│  Description: Stores information about election candidates                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            ENTITY: VOTERS                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Attributes:                                                                │
+│    • id (PK) - INT, AUTO_INCREMENT                                          │
+│    • name - VARCHAR(100), NOT NULL                                          │
+│    • dob - DATE, NOT NULL                                                   │
+│    • voter_id - VARCHAR(50), NOT NULL, UNIQUE                               │
+│                                                                             │
+│  Description: Stores registered voter information                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                             ENTITY: VOTES                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Attributes:                                                                │
+│    • id (PK) - INT, AUTO_INCREMENT                                          │
+│    • voter_id (FK) - VARCHAR(50), NOT NULL                                  │
+│    • candidate_id (FK) - INT, NOT NULL                                      │
+│    • voting_session_id - INT, NOT NULL                                      │
+│    • vote_time - TIMESTAMP, DEFAULT CURRENT_TIMESTAMP                       │
+│                                                                             │
+│  Constraints:                                                               │
+│    • UNIQUE KEY (voter_id, voting_session_id)                               │
+│    • FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE │
+│                                                                             │
+│  Description: Records all votes cast with session tracking                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        ENTITY: VOTING_STATUS                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Attributes:                                                                │
+│    • id (PK) - INT, DEFAULT 1                                               │
+│    • start_time - DATETIME, DEFAULT NULL                                    │
+│    • end_time - DATETIME, DEFAULT NULL                                      │
+│    • voting_name - VARCHAR(255), DEFAULT NULL                               │
+│    • is_active - TINYINT(1), DEFAULT 0                                      │
+│                                                                             │
+│  Constraints:                                                               │
+│    • CHECK (id = 1) - Only one row allowed                                  │
+│                                                                             │
+│  Description: Manages voting schedule and status (singleton table)         │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                              RELATIONSHIPS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  RELATIONSHIP 1: VOTERS ──── CASTS ──── VOTES                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Type: One-to-Many (1:M)                                                    │
+│  Cardinality: One voter can cast multiple votes (across different sessions)│
+│  Foreign Key: votes.voter_id → voters.voter_id                             │
+│  Constraint: UNIQUE(voter_id, voting_session_id) - One vote per session    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  RELATIONSHIP 2: CANDIDATES ──── RECEIVES ──── VOTES                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Type: One-to-Many (1:M)                                                    │
+│  Cardinality: One candidate can receive multiple votes                     │
+│  Foreign Key: votes.candidate_id → candidates.id                           │
+│  Constraint: ON DELETE CASCADE - Deleting candidate removes their votes    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  RELATIONSHIP 3: ADMIN ──── MANAGES ──── CANDIDATES                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Type: Logical Relationship (No FK)                                         │
+│  Cardinality: One admin manages many candidates                            │
+│  Implementation: Through application logic (session-based)                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  RELATIONSHIP 4: ADMIN ──── MANAGES ──── VOTERS                            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Type: Logical Relationship (No FK)                                         │
+│  Cardinality: One admin manages many voters                                │
+│  Implementation: Through application logic (session-based)                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  RELATIONSHIP 5: ADMIN ──── CONTROLS ──── VOTING_STATUS                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Type: Logical Relationship (No FK)                                         │
+│  Cardinality: One admin controls voting schedule                           │
+│  Implementation: Through application logic (session-based)                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  RELATIONSHIP 6: VOTING_STATUS ──── TRACKS ──── VOTES                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Type: Logical Relationship (Session-based)                                │
+│  Cardinality: One voting session has many votes                            │
+│  Implementation: votes.voting_session_id links to session timestamp        │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                          ER DIAGRAM (ASCII ART)
+================================================================================
+
+                    ┌──────────────────┐
+                    │      ADMIN       │
+                    ├──────────────────┤
+                    │ • id (PK)        │
+                    │ • email          │
+                    │ • password       │
+                    └────────┬─────────┘
+                             │
+                             │ MANAGES (Logical)
+                             │
+            ┌────────────────┼────────────────┐
+            │                │                │
+            ▼                ▼                ▼
+    ┌───────────────┐  ┌───────────────┐  ┌──────────────────┐
+    │  CANDIDATES   │  │    VOTERS     │  │ VOTING_STATUS    │
+    ├───────────────┤  ├───────────────┤  ├──────────────────┤
+    │ • id (PK)     │  │ • id (PK)     │  │ • id (PK)        │
+    │ • name        │  │ • name        │  │ • start_time     │
+    │ • party       │  │ • dob         │  │ • end_time       │
+    │ • dob         │  │ • voter_id    │  │ • voting_name    │
+    └───────┬───────┘  └───────┬───────┘  │ • is_active      │
+            │                  │           └──────────┬───────┘
+            │                  │                      │
+            │ RECEIVES         │ CASTS                │ TRACKS
+            │ (1:M)            │ (1:M)                │ (Session)
+            │                  │                      │
+            └──────────┬───────┴──────────────────────┘
+                       │
+                       ▼
+                ┌──────────────────────┐
+                │       VOTES          │
+                ├──────────────────────┤
+                │ • id (PK)            │
+                │ • voter_id (FK)      │
+                │ • candidate_id (FK)  │
+                │ • voting_session_id  │
+                │ • vote_time          │
+                └──────────────────────┘
+                │                      │
+                │ UNIQUE CONSTRAINT:   │
+                │ (voter_id,           │
+                │  voting_session_id)  │
+                └──────────────────────┘
+
+
+================================================================================
+                          CARDINALITY SUMMARY
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  ADMIN (1) ────────── MANAGES ────────── (M) CANDIDATES                    │
+│  ADMIN (1) ────────── MANAGES ────────── (M) VOTERS                        │
+│  ADMIN (1) ────────── CONTROLS ───────── (1) VOTING_STATUS                 │
+│  VOTERS (1) ───────── CASTS ──────────── (M) VOTES                         │
+│  CANDIDATES (1) ───── RECEIVES ───────── (M) VOTES                         │
+│  VOTING_STATUS (1) ── TRACKS ──────────── (M) VOTES (per session)          │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                          KEY CONSTRAINTS
+================================================================================
+
+PRIMARY KEYS:
+  • admin.id
+  • candidates.id
+  • voters.id
+  • votes.id
+  • voting_status.id (fixed as 1)
+
+FOREIGN KEYS:
+  • votes.candidate_id → candidates.id (ON DELETE CASCADE)
+  • votes.voter_id → voters.voter_id (Logical reference)
+
+UNIQUE CONSTRAINTS:
+  • admin.email
+  • voters.voter_id
+  • votes(voter_id, voting_session_id) - Ensures one vote per session
+
+CHECK CONSTRAINTS:
+  • voting_status.id = 1 (Singleton pattern)
+
+
+================================================================================
+                          BUSINESS RULES
+================================================================================
+
+1. SESSION-BASED VOTING:
+   • Each voting session has unique session_id (timestamp-based)
+   • Voters can vote once per session
+   • New session clears all previous votes
+   • Session ID = start_time converted to Unix timestamp
+
+2. ADMIN MANAGEMENT:
+   • Only one admin account (can be extended)
+   • Admin controls all CRUD operations
+   • Admin sets voting schedule (name, duration)
+   • Session timeout: 30 minutes
+
+3. VOTER AUTHENTICATION:
+   • Login using voter_id + dob
+   • Session-based authentication
+   • Can vote only when voting is active
+   • Cannot vote twice in same session
+
+4. CANDIDATE MANAGEMENT:
+   • Admin adds/edits/deletes candidates
+   • Deleting candidate removes their votes (CASCADE)
+   • DOB not shown to voters (privacy)
+
+5. VOTING PROCESS:
+   • Voting auto-starts when admin sets schedule
+   • Voting auto-stops after duration expires
+   • Real-time vote counting
+   • Results visible to all (public page)
+
+6. DATA INTEGRITY:
+   • Unique voter_id prevents duplicate registration
+   • Unique (voter_id, session_id) prevents double voting
+   • Foreign key ensures vote references valid candidate
+   • Timestamp tracks exact vote time
+
+
+================================================================================
+                          NORMALIZATION LEVEL
+================================================================================
+
+Database is in 3rd Normal Form (3NF):
+
+1NF: ✓ All attributes are atomic (no multi-valued attributes)
+2NF: ✓ No partial dependencies (all non-key attributes depend on entire PK)
+3NF: ✓ No transitive dependencies (no non-key attribute depends on another)
+
+BCNF: ✓ Every determinant is a candidate key
+
+
+================================================================================
+                          INDEXING STRATEGY
+================================================================================
+
+Recommended Indexes:
+  • admin.email (UNIQUE index - for login)
+  • voters.voter_id (UNIQUE index - for login)
+  • votes.voter_id (for hasVoted() queries)
+  • votes.candidate_id (for vote counting)
+  • votes.voting_session_id (for session filtering)
+  • votes(voter_id, voting_session_id) (UNIQUE composite - prevents double vote)
+
+
+================================================================================
+                          END OF ER DIAGRAM
+================================================================================
